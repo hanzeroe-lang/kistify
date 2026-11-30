@@ -35,6 +35,7 @@ import com.music.bitchord.ui.SpotifyGreen
 import com.music.bitchord.ui.UiAccent
 import com.music.bitchord.ui.components.SpotifyGreenDynamic
 import com.music.bitchord.ui.components.DefaultSpotifyGreen
+import com.music.bitchord.ui.haptics.LocalHapticsEnabled
 import androidx.compose.ui.graphics.luminance
 
 // Apple Music's signature red. No longer the primary accent, but kept for the
@@ -128,6 +129,39 @@ private val DarkColors = darkColorScheme(
     surfaceVariant = Color(0xFF282828),
     onSurfaceVariant = Color(0xFFB3B3B3),
     outline = Color(0xFF404040),
+)
+
+/**
+ * The pure-black wardrobe, for OLED panels and for anyone who wants the dark
+ * theme to stop at black rather than at charcoal.
+ *
+ * Every surface role is pulled down with it, not just [background] and
+ * [surface]: cards, sheets and the floating bars read
+ * `surfaceContainerHigh`/`surfaceContainerHighest`, so leaving those on the
+ * Material defaults would put grey panels back on a black page. The accents
+ * stay exactly as they are in [DarkColors] - this is the same theme with the
+ * lights turned off, not a second look.
+ */
+private val BlackColors = darkColorScheme(
+    primary = SpotifyBlossom,
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFF4A1D2B),
+    onPrimaryContainer = Color(0xFFFFD9E2),
+    secondaryContainer = Color(0xFF1A1A1A),
+    onSecondaryContainer = Color.White,
+    background = Color.Black,
+    onBackground = Color.White,
+    surface = Color.Black,
+    onSurface = Color.White,
+    surfaceVariant = Color(0xFF141414),
+    onSurfaceVariant = Color(0xFFB3B3B3),
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0A0A0A),
+    surfaceContainer = Color(0xFF0D0D0D),
+    surfaceContainerHigh = Color(0xFF141414),
+    surfaceContainerHighest = Color(0xFF1A1A1A),
+    outline = Color(0xFF2A2A2A),
+    outlineVariant = Color(0xFF1F1F1F),
 )
 
 private val LightColors = lightColorScheme(
@@ -323,6 +357,8 @@ private fun appFontFamily(context: Context, choice: String): FontFamily? = when 
 @Composable
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    /** Use the pure-black palette instead of [DarkColors] when [darkTheme] is true. */
+    pureBlack: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // The wardrobe is read here rather than passed in by the host, so every
@@ -354,7 +390,11 @@ fun BitChordTheme(
     val dropletColor by DynamicAccent.color.collectAsStateWithLifecycle()
     val accentPreset by AppSettings.accentPreset.collectAsStateWithLifecycle()
     val customAccentArgb by AppSettings.customAccentArgb.collectAsStateWithLifecycle()
-    val baseColors = if (darkTheme) DarkColors else LightColors
+    val baseColors = when {
+        darkTheme && pureBlack -> BlackColors
+        darkTheme -> DarkColors
+        else -> LightColors
+    }
     val presetAccent = accentForPreset(accentPreset, customAccentArgb)
     val resolvedPresetAccent = if (accentPreset == "white" && !darkTheme) Color(0xFF1C1C1E) else presetAccent
     val redAccentMode = isRedAccentPreset(accentPreset)
@@ -420,8 +460,13 @@ fun BitChordTheme(
     }
     val baseDensity = LocalDensity.current
     val scaledDensity = Density(baseDensity.density, baseDensity.fontScale * fontScaleFactor)
+    // Every screen reads haptics through `rememberHaptics`, so providing the
+    // switch here turns the whole interface off in one place - including
+    // sheets and players composed outside MainActivity's own tree.
+    val uiHapticsEnabled by AppSettings.uiHapticsEnabled.collectAsStateWithLifecycle()
     CompositionLocalProvider(
         LocalDynamicAccent provides effectiveAccent,
+        LocalHapticsEnabled provides uiHapticsEnabled,
         LocalDensity provides scaledDensity,
     ) {
         MaterialTheme(

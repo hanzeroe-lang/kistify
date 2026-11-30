@@ -114,7 +114,7 @@ enum class DownloadQuality(
 }
 
 enum class ThemeMode(val label: String) {
-    SYSTEM("System"), LIGHT("Light"), DARK("Dark")
+    SYSTEM("System"), LIGHT("Light"), DARK("Dark"), BLACK("Black")
 }
 
 /**
@@ -388,6 +388,16 @@ object AppSettings {
     val musicHapticsMode = MutableStateFlow(MusicHapticsMode.FULL_MIX)
     val musicHapticsIntensity = MutableStateFlow(MusicHapticsIntensity.STRONG)
 
+    /**
+     * General interface haptics: taps, tab changes and control presses.
+     *
+     * Separate from [musicHapticsEnabled], which follows the track. On by
+     * default because it is the small confirmation a touch normally gets, but
+     * off must be a single switch rather than something the listener has to
+     * chase through the system settings.
+     */
+    val uiHapticsEnabled = MutableStateFlow(true)
+
     /** Whether the home-screen icon switches to the Spotify mark (black + green note). */
     val spotifyAppIcon = MutableStateFlow(true)
     val spotifyDetailStyle = MutableStateFlow(true)
@@ -439,6 +449,11 @@ object AppSettings {
     fun setMusicHapticsIntensity(value: MusicHapticsIntensity) {
         musicHapticsIntensity.value = value
         prefs.edit().putString(KEY_MUSIC_HAPTICS_INTENSITY, value.name).apply()
+    }
+
+    fun setUiHapticsEnabled(value: Boolean) {
+        uiHapticsEnabled.value = value
+        prefs.edit().putBoolean(KEY_UI_HAPTICS_ENABLED, value).apply()
     }
 
     /**
@@ -1437,6 +1452,7 @@ object AppSettings {
         singLevel.value = prefs.getFloat(KEY_SING_LEVEL, 0f).coerceIn(0f, 1f)
         singMethod.value = SingMethod.fromName(prefs.getString(KEY_SING_METHOD, null))
         musicHapticsEnabled.value = prefs.getBoolean(KEY_MUSIC_HAPTICS_ENABLED, false)
+        uiHapticsEnabled.value = prefs.getBoolean(KEY_UI_HAPTICS_ENABLED, true)
         spotifyAppIcon.value = prefs.getBoolean(KEY_SPOTIFY_APP_ICON, true)
         spotifyDetailStyle.value = prefs.getBoolean(KEY_SPOTIFY_DETAIL_STYLE, true)
         spotifyBareBar.value = prefs.getBoolean(KEY_SPOTIFY_BARE_BAR, true)
@@ -3264,6 +3280,7 @@ object AppSettings {
     private const val KEY_SING_METHOD = "sing_method"
     private const val KEY_SING_LEVEL = "sing_level"
     private const val KEY_MUSIC_HAPTICS_ENABLED = "music_haptics_enabled"
+    private const val KEY_UI_HAPTICS_ENABLED = "ui_haptics_enabled"
     private const val KEY_SPOTIFY_APP_ICON = "spotify_app_icon"
     private const val KEY_SPOTIFY_DETAIL_STYLE = "spotify_detail_style"
     private const val KEY_SPOTIFY_BARE_BAR = "spotify_bare_bar"

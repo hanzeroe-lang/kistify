@@ -275,7 +275,11 @@ private val SpotifyInk = Color(0xFF101010)
 private fun spotifyIsDark(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
 @Composable
-private fun SpotifyBg(): Color = if (spotifyIsDark()) SpotifyDarkBg else SpotifyLightBg
+private fun SpotifyBg(): Color =
+    // In dark mode this is the app's own dark canvas (#121212 in the standard
+    // wardrobe, pure black in Black). In light mode Spotify keeps its own
+    // off-white rather than following the app's white.
+    if (spotifyIsDark()) MaterialTheme.colorScheme.background else SpotifyLightBg
 
 @Composable
 private fun SpotifyOnBg(alpha: Float = 1f): Color = MaterialTheme.colorScheme.onBackground.copy(alpha = alpha)
@@ -3494,7 +3498,6 @@ private fun SpotifyPlayerPage(
                 .padding(horizontal = 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.music.bitchord.ui.components.AutomixAnalysisAction()
             if (song.isPodcastEpisode) {
                 Spacer(Modifier.width(6.dp))
                 SpotifySpeedChip(

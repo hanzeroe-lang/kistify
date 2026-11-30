@@ -21,10 +21,14 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Cheap to hold and cheap to call: the capability probe and the compiled
  * [VibrationEffect]s live in [HapticDevice], one set for the whole process.
  */
-actual class Haptics internal constructor(context: Context) {
+actual class Haptics internal constructor(
+    context: Context,
+    private val enabled: Boolean = true,
+) {
     private val app = context.applicationContext
 
     actual fun play(haptic: Haptic) {
+        if (!enabled) return
         HapticDevice.of(app)?.play(haptic)
     }
 }
@@ -33,7 +37,8 @@ actual class Haptics internal constructor(context: Context) {
 @Composable
 actual fun rememberHaptics(): Haptics {
     val context = LocalContext.current
-    return remember(context) { Haptics(context) }
+    val enabled = LocalHapticsEnabled.current
+    return remember(context, enabled) { Haptics(context, enabled) }
 }
 
 // ── The rhythms ───────────────────────────────────────────────────────────────

@@ -127,8 +127,10 @@ fun SearchField(
                     .clickable {
                         onQueryChange("")
                         // Clearing is an edit, not a dismissal: leave the user
-                        // ready to immediately type their next search.
-                        focusRequester.requestFocus()
+                        // ready to immediately type their next search. Guarded
+                        // because the field may already be leaving composition
+                        // when the clear is tapped.
+                        runCatching { focusRequester.requestFocus() }
                         keyboardController?.show()
                     },
                 contentAlignment = Alignment.Center,

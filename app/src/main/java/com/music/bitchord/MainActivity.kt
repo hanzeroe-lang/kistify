@@ -624,9 +624,12 @@ class MainActivity : AppCompatActivity() {
             val darkTheme = when (theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
+                ThemeMode.DARK, ThemeMode.BLACK -> true
             }
-            BitChordTheme(darkTheme = darkTheme) {
+            BitChordTheme(
+                darkTheme = darkTheme,
+                pureBlack = theme == ThemeMode.BLACK,
+            ) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it - which, for BitChord, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -1451,13 +1454,6 @@ val filteredPicks by remember(SpotifyPicks) {
     }
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
-    com.music.bitchord.ui.components.AutomixQueueSync(
-        song = player.song,
-        queue = player.queue,
-        index = player.queueIndex,
-        positionMs = player.position.positionMs,
-        durationMs = player.durationMs,
-    )
 
     // -".-". Juce Jar: the sleep timer -".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".-".
     // The jar's engine. One countdown at a time: the loop owns the end it was
@@ -4826,9 +4822,9 @@ val filteredPicks by remember(SpotifyPicks) {
                         detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
                         detail != null -> detail.title
                         selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
-                        else -> if (spotifyHome && selectedTab == TAB_HOME) "" else tabs[selectedTab].let {
+                        else -> if (spotifyHome && selectedTab == TAB_HOME) "" else tabs.getOrNull(selectedTab)?.let {
                             if (it.label == "Play") stringResource(R.string.listen_now) else it.label
-                        }
+                        }.orEmpty()
                     },
                     // Every page, in either material, uses separated floating
                     // circles over the shared gradient - no full-width pane.
@@ -4894,7 +4890,13 @@ val filteredPicks by remember(SpotifyPicks) {
                             val keyboard = LocalSoftwareKeyboardController.current
                             LaunchedEffect(searchFocusRequested) {
                                 if (searchFocusRequested) {
-                                    searchFieldFocus.requestFocus()
+                                    // The field has just been composed for this
+                                    // tab, so let layout attach its focus node
+                                    // before asking for it. Requesting too early
+                                    // throws "FocusRequester is not initialized"
+                                    // - the crash the Search tap used to cause.
+                                    withFrameNanos { }
+                                    runCatching { searchFieldFocus.requestFocus() }
                                     keyboard?.show()
                                     searchFocusRequested = false
                                 }

@@ -32,7 +32,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -165,7 +164,9 @@ fun SearchScreen(
     // respond by focusing the field and opening the keyboard.
     LaunchedEffect(focusRequested) {
         if (focusRequested && showField) {
-            focusRequester.requestFocus()
+            // Same guard as the nav bar: the field can be on its way out when
+            // the effect runs, and an unattached requester throws.
+            runCatching { focusRequester.requestFocus() }
             keyboardController?.show()
             onFocusHandled()
         }
@@ -791,7 +792,9 @@ private fun LazyListScope.recentSearches(
             )
         }
     }
-    items(history, key = { "recent:${it.id}" }) { entity ->
+    // Index in the key: imported or older history can carry two entries with
+    // the same id, and duplicate lazy keys throw as the list composes.
+    itemsIndexed(history, key = { index, it -> "recent:${it.id}:$index" }) { _, entity ->
         RecentSearchEntityRow(
             entity = entity,
             isCurrent = entity.entityType == EntityType.TRACK && entity.id == currentSong?.videoId,
