@@ -1471,7 +1471,7 @@ private fun DetailSearchField(
     val focus = remember { FocusRequester() }
     LaunchedEffect(autoFocus) {
         if (autoFocus) {
-            focus.requestFocus()
+            runCatching { focus.requestFocus() }
             onFocused()
         }
     }

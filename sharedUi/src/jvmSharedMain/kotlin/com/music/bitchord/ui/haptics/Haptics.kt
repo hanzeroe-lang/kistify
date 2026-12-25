@@ -1,6 +1,16 @@
 package com.music.bitchord.ui.haptics
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+
+/**
+ * Whether interface haptics may fire.
+ *
+ * The app provides its Settings switch here, and every [rememberHaptics]
+ * handle reads it, so a screen never has to know that the switch exists. The
+ * default is on, which keeps previews and desktop builds behaving as before.
+ */
+val LocalHapticsEnabled = staticCompositionLocalOf { true }
 
 /**
  * What a touch *meant*, not what it should feel like — the shape of the buzz is

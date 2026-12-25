@@ -440,7 +440,10 @@ private fun NavBarSearchInputBar(
 
     LaunchedEffect(Unit) {
         delay(KeyboardOpenDelayMs)
-        state.focusRequester.requestFocus()
+        // The bar can be replaced while the delay is running (leaving Search,
+        // or opening an overlay), which detaches the requester. Asking then
+        // throws; a missed focus is recoverable, a crash is not.
+        runCatching { state.focusRequester.requestFocus() }
     }
 
     Row(

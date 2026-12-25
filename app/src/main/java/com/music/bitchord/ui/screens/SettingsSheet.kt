@@ -92,6 +92,7 @@ import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Timelapse
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Waves
@@ -232,6 +233,7 @@ fun SettingsScreen(
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val musicHaptics by AppSettings.musicHapticsEnabled.collectAsStateWithLifecycle()
+    val uiHaptics by AppSettings.uiHapticsEnabled.collectAsStateWithLifecycle()
     val musicHapticsMode by AppSettings.musicHapticsMode.collectAsStateWithLifecycle()
     val musicHapticsIntensity by AppSettings.musicHapticsIntensity.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
@@ -416,7 +418,6 @@ fun SettingsScreen(
     var picking by remember { mutableStateOf<QualityTarget?>(null) }
     var pickingDownloadQuality by remember { mutableStateOf(false) }
     var pickingAutomixPerformance by remember { mutableStateOf(false) }
-    var showAutomixAnalysis by remember { mutableStateOf(false) }
     // What the last export or import did, shown on the row that did it rather
     // than as a toast: a backup is the one action here whose outcome nobody can
     // check by looking at the app afterwards. Held per direction, or an import's
@@ -921,14 +922,6 @@ fun SettingsScreen(
                     onClick = { pickingAutomixPerformance = true },
                 )
             }
-            row("Automix analysis", "automix", "analysis", "dj", "blend") {
-                SettingsRow(
-                    icon = Icons.Rounded.Tune,
-                    title = "Automix analysis",
-                    subtitle = "See the beat grid, overlap and fade for the next handoff",
-                    onClick = { showAutomixAnalysis = true },
-                )
-            }
             val skipSilenceTitle = stringResource(R.string.skip_silence)
             row(skipSilenceTitle, "silence") {
                 SettingsRow(
@@ -1005,7 +998,30 @@ fun SettingsScreen(
             }
         }
 
-        if (showCat("audio")) SearchableSettingsGroup(search, header = stringResource(R.string.music_haptics)) {
+        if (showCat("audio")) SearchableSettingsGroup(search, header = stringResource(R.string.haptics)) {
+            // The master switch for interface vibration sits above Music
+            // Haptics rather than inside it: one is the touch confirmation
+            // every control gives, the other is the track following the
+            // motor, and either can be wanted without the other.
+            val uiHapticsTitle = stringResource(R.string.ui_haptics)
+            row(uiHapticsTitle, "vibrate", "touch", "feedback", "haptic") {
+                SettingsRow(
+                    icon = Icons.Rounded.Vibration,
+                    title = uiHapticsTitle,
+                    subtitle = stringResource(R.string.ui_haptics_summary),
+                    trailing = {
+                        Switch(
+                            checked = uiHaptics,
+                            onCheckedChange = AppSettings::setUiHapticsEnabled,
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                checkedBorderColor = MaterialTheme.colorScheme.primary,
+                            ),
+                        )
+                    },
+                    onClick = { AppSettings.setUiHapticsEnabled(!uiHaptics) },
+                )
+            }
             val hapticsTitle = stringResource(R.string.music_haptics)
             row(hapticsTitle, "vibrate", "touch", "rhythm", "haptic", "feel") {
                 SettingsRow(
@@ -1049,13 +1065,27 @@ fun SettingsScreen(
 
         if (showCat("appearance")) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
             val themeTitle = stringResource(R.string.theme)
-            row(themeTitle, "dark mode", "light mode") {
+            row(themeTitle, "dark mode", "light mode", "black", "amoled") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
                 SegmentedControl(
                     options = ThemeMode.entries.map { it.localizedLabel() },
                     selectedIndex = ThemeMode.entries.indexOf(theme),
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            // Language lives in its own category, but appearance is where
+            // people look for it. Same picker, one tap from the theme they
+            // were already changing.
+            val appLanguageTitle = stringResource(R.string.app_language)
+            row(appLanguageTitle, "language", "locale", "translate") {
+                val selectedLanguage = AppCompatDelegate.getApplicationLocales().get(0)?.language
+                    ?: Locale.getDefault().language
+                SettingsRow(
+                    icon = Icons.Rounded.Language,
+                    title = appLanguageTitle,
+                    subtitle = stringResource(languageDisplayNameRes(selectedLanguage)),
+                    onClick = onAppLanguage,
                 )
             }
             // Font size scale
@@ -2683,16 +2713,6 @@ fun SettingsScreen(
         }
     }
 
-    if (showAutomixAnalysis) {
-        ModalBottomSheet(
-            onDismissRequest = { showAutomixAnalysis = false },
-            containerColor = androidx.compose.ui.graphics.Color(0xFF0F0F0F),
-            dragHandle = null,
-        ) {
-            com.music.bitchord.ui.components.AutomixAnalysisSheet()
-        }
-    }
-
     // Everything in the Cached songs folder goes with it, so say so first.
     if (confirmClearSongCache) {
         AlertDialog(
@@ -3320,6 +3340,7 @@ private fun ThemeMode.localizedLabel(): String = stringResource(
         ThemeMode.SYSTEM -> R.string.system
         ThemeMode.LIGHT -> R.string.light
         ThemeMode.DARK -> R.string.dark
+        ThemeMode.BLACK -> R.string.black
     },
 )
 
@@ -3494,7 +3515,9 @@ private fun QualitySheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (AppSettings.uiHapticsEnabled.value) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                         onSelect(quality)
                     }
                     .padding(horizontal = 22.dp, vertical = 14.dp),
@@ -3565,7 +3588,9 @@ private fun AutomixPerformanceSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (AppSettings.uiHapticsEnabled.value) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                         onSelect(mode)
                     }
                     .padding(horizontal = 22.dp, vertical = 14.dp),
@@ -3653,7 +3678,9 @@ private fun DownloadQualitySheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        if (AppSettings.uiHapticsEnabled.value) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                         onSelect(quality)
                     }
                     .padding(horizontal = 22.dp, vertical = 14.dp),
@@ -4176,7 +4203,9 @@ internal fun SegmentedControl(
                     .background(pill)
                     .clickable(enabled = enabled) {
                         if (!chosen) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (AppSettings.uiHapticsEnabled.value) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
                             onSelect(index)
                         }
                     }

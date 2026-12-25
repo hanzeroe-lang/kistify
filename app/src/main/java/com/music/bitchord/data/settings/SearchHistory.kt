@@ -51,6 +51,10 @@ object SearchHistory {
         _recent.value = runCatching {
             json.decodeFromString(serializer, prefs.getString(KEY_HISTORY, null) ?: "[]")
         }.getOrDefault(emptyList())
+            // [record] keeps ids unique, but an imported settings file or an
+            // older build can carry duplicates. They become duplicate lazy
+            // list keys on the Search tab, which crashes the list.
+            .distinctBy { it.id.lowercase(java.util.Locale.ROOT) }
     }
 
     /**

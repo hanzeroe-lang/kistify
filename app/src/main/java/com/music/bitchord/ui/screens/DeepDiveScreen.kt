@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -171,7 +170,10 @@ fun DeepDiveScreen(
         }
 
         val sections = page?.sections.orEmpty().filter { it.items.isNotEmpty() }
-        items(sections, key = { it.title + it.items.size }) { shelf ->
+        itemsIndexed(
+            sections,
+            key = { index, shelf -> "dd:${shelf.title}:${shelf.items.size}:$index" },
+        ) { _, shelf ->
             DeepDiveShelf(shelf = shelf, onOpenBrowse = onOpenBrowse, onPlaySong = onPlaySong)
         }
 
@@ -192,7 +194,10 @@ private fun DeepDiveShelf(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(shelf.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(shelf.items.take(12), key = { (it.browseId ?: it.videoId ?: it.title) + it.hashCode() }) { item ->
+            itemsIndexed(
+                shelf.items.take(12),
+                key = { index, item -> "dd:${item.browseId ?: item.videoId ?: item.title}:$index" },
+            ) { _, item ->
                 Column(
                     modifier = Modifier
                         .width(140.dp)

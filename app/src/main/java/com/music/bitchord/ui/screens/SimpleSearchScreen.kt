@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -182,7 +181,10 @@ fun SimpleSearchContent(
                                     TextButton(onClick = onHistoryClear) { Text("Clear") }
                                 }
                             }
-                            items(history, key = { "h:${it.id}" }) { entity ->
+                            // Index makes the key unique even if an old
+                            // import left two entries with the same id; a
+                            // duplicate key throws when this list composes.
+                            itemsIndexed(history, key = { index, it -> "h:${it.id}:$index" }) { _, entity ->
                                 HistoryRow(
                                     entity = entity,
                                     onClick = { onHistoryClick(entity) },
@@ -508,7 +510,7 @@ fun NetflixSimpleSearchContent(
                                     TextButton(onClick = onHistoryClear) { Text("Clear", color = accent) }
                                 }
                             }
-                            items(history, key = { "nh:${it.id}" }) { entity ->
+                            itemsIndexed(history, key = { index, it -> "nh:${it.id}:$index" }) { _, entity ->
                                 HistoryRow(entity = entity, onClick = { onHistoryClick(entity) }, onRemove = { onHistoryRemove(entity.id) })
                             }
                         } else {
